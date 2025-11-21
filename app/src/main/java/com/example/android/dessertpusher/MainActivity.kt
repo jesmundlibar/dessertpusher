@@ -17,17 +17,19 @@
 package com.example.android.dessertpusher
 
 import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ShareCompat
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.LifecycleObserver
 import com.example.android.dessertpusher.databinding.ActivityMainBinding
+import android.app.Activity
 
-class MainActivity : AppCompatActivity(), LifecycleObserver {
+// Switched from AppCompatActivity to Activity
+class MainActivity : Activity(), LifecycleObserver {
 
     private var revenue = 0
     private var dessertsSold = 0
@@ -46,19 +48,19 @@ class MainActivity : AppCompatActivity(), LifecycleObserver {
 
     // Create a list of all desserts, in order of when they start being produced
     private val allDesserts = listOf(
-            Dessert(R.drawable.cupcake, 5, 0),
-            Dessert(R.drawable.donut, 10, 5),
-            Dessert(R.drawable.eclair, 15, 20),
-            Dessert(R.drawable.froyo, 30, 50),
-            Dessert(R.drawable.gingerbread, 50, 100),
-            Dessert(R.drawable.honeycomb, 100, 200),
-            Dessert(R.drawable.icecreamsandwich, 500, 500),
-            Dessert(R.drawable.jellybean, 1000, 1000),
-            Dessert(R.drawable.kitkat, 2000, 2000),
-            Dessert(R.drawable.lollipop, 3000, 4000),
-            Dessert(R.drawable.marshmallow, 4000, 8000),
-            Dessert(R.drawable.nougat, 5000, 16000),
-            Dessert(R.drawable.oreo, 6000, 20000)
+        Dessert(R.drawable.cupcake, 5, 0),
+        Dessert(R.drawable.donut, 10, 5),
+        Dessert(R.drawable.eclair, 15, 20),
+        Dessert(R.drawable.froyo, 30, 50),
+        Dessert(R.drawable.gingerbread, 50, 100),
+        Dessert(R.drawable.honeycomb, 100, 200),
+        Dessert(R.drawable.icecreamsandwich, 500, 500),
+        Dessert(R.drawable.jellybean, 1000, 1000),
+        Dessert(R.drawable.kitkat, 2000, 2000),
+        Dessert(R.drawable.lollipop, 3000, 4000),
+        Dessert(R.drawable.marshmallow, 4000, 8000),
+        Dessert(R.drawable.nougat, 5000, 16000),
+        Dessert(R.drawable.oreo, 6000, 20000)
     )
     private var currentDessert = allDesserts[0]
 
@@ -72,9 +74,10 @@ class MainActivity : AppCompatActivity(), LifecycleObserver {
             onDessertClicked()
         }
 
-        // Set the TextViews to the right values
+        // Set the initial values for the binding variables
         binding.revenue = revenue
         binding.amountSold = dessertsSold
+        binding.executePendingBindings() // Ensures initial values are applied
 
         // Make sure the correct dessert is showing
         binding.dessertButton.setImageResource(currentDessert.imageId)
@@ -82,6 +85,7 @@ class MainActivity : AppCompatActivity(), LifecycleObserver {
 
     /**
      * Updates the score when the dessert is clicked. Possibly shows a new dessert.
+     * This method is called on the UI thread.
      */
     private fun onDessertClicked() {
 
@@ -89,8 +93,11 @@ class MainActivity : AppCompatActivity(), LifecycleObserver {
         revenue += currentDessert.price
         dessertsSold++
 
+        // Assign the updated values to the binding variables (on UI thread)
+        // Data Binding will handle updating the TextViews safely.
         binding.revenue = revenue
         binding.amountSold = dessertsSold
+        binding.executePendingBindings() // Force immediate UI update
 
         // Show the next dessert
         showCurrentDessert()
@@ -98,6 +105,7 @@ class MainActivity : AppCompatActivity(), LifecycleObserver {
 
     /**
      * Determine which dessert to show.
+     * This method is called on the UI thread.
      */
     private fun showCurrentDessert() {
         var newDessert = allDesserts[0]
@@ -115,23 +123,29 @@ class MainActivity : AppCompatActivity(), LifecycleObserver {
         // If the new dessert is actually different than the current dessert, update the image
         if (newDessert != currentDessert) {
             currentDessert = newDessert
+            // This update happens on the main thread within the click handler, which is safe
+            // according to the rule "Do not access the Android UI toolkit from outside the UI thread."
             binding.dessertButton.setImageResource(newDessert.imageId)
         }
     }
 
     /**
      * Menu methods
+     * This method is called on the UI thread.
      */
     private fun onShare() {
-        val shareIntent = ShareCompat.IntentBuilder.from(this)
-                .setText(getString(R.string.share_text, dessertsSold, revenue))
-                .setType("text/plain")
-                .intent
+        // Create the intent using ShareCompat (on UI thread)
+        val shareIntent = ShareCompat.IntentBuilder(this)
+            .setText(getString(R.string.share_text, dessertsSold, revenue))
+            .setType("text/plain")
+            .intent // Get the final Intent
+
+        // Use Intent.createChooser to let the user pick an app (on UI thread)
         try {
-            startActivity(shareIntent)
-        } catch (ex: ActivityNotFoundException) {
+            startActivity(Intent.createChooser(shareIntent, getString(R.string.share_chooser_title)))
+        } catch (_: ActivityNotFoundException) { // Fixed: Parameter 'ex' is never used
             Toast.makeText(this, getString(R.string.sharing_not_available),
-                    Toast.LENGTH_LONG).show()
+                Toast.LENGTH_LONG).show()
         }
     }
 

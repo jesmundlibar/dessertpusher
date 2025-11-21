@@ -19,13 +19,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Define the variables that will be used in the binding -->
     <data>
+        <!-- Using java.lang.Integer for more explicit null handling in binding expressions -->
         <variable
             name="revenue"
-            type="Integer" />
+            type="java.lang.Integer" />
         <variable
             name="amountSold"
-            type="Integer" />
+            type="java.lang.Integer" />
     </data>
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -79,8 +81,6 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:src="@drawable/cupcake" />
 
-
-
         <View
             android:id="@+id/white_background"
             android:layout_width="0dp"
@@ -92,11 +92,12 @@
             app:layout_constraintRight_toRightOf="parent"
             app:layout_constraintTop_toTopOf="@+id/amount_sold_text" />
 
+        <!-- Data binding expressions updated to use the direct 'revenue' variable -->
         <TextView
             android:id="@+id/revenue_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text='@{"$" + revenue.toString()}'
+            android:text="@{`$` + revenue}"
             android:textColor="@color/green"
             android:textSize="@dimen/large_text_size"
             app:layout_constraintBottom_toTopOf="@+id/margin_bottom_guide"
@@ -113,6 +114,7 @@
             app:layout_constraintBottom_toBottomOf="@+id/amount_sold_text"
             app:layout_constraintStart_toStartOf="@+id/margin_start_guide" />
 
+        <!-- Data binding expressions updated to use the direct 'amountSold' variable -->
         <TextView
             android:id="@+id/amount_sold_text"
             android:layout_width="wrap_content"
